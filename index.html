@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:,">
+<title>모쏠 훈련소 · 챕터 1 플레이 테스트</title>
+<meta name="claude:search" content="Playable test of chapter 1 of a Korean dating-sim visual novel set in a reality-show dorm for people who have never dated. Scene 1 is a bus ride next to a shy seatmate; scene 2 is the dorm living room where a heroine drags a heavy suitcase and says she is fine. Animated sprites blink, breathe and change expression; the player reads clues in an observation mode, then picks a line. Studio hosts react, and a result card tracks excitement, comfort and pressure. Full-screen layout that adapts to phone portrait, tablet and desktop. Similar to Ren'Py visual novels and reality dating shows.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#e8915a;--acc2:#7a5cff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:#f4ede4;font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+/* 3:4 세로 보드(ADR 0002): 아이폰 세로는 전체 화면, 그보다 넓은 화면(아이패드 가로, 컴퓨터)은 가운데 3:4 판, 양옆은 비워 둬요 */
+.game{position:fixed;inset:0;margin:auto;width:min(100vw,75vh);width:min(100vw,75dvh);height:100vh;height:100dvh;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none;touch-action:manipulation;container-type:size;-webkit-tap-highlight-color:transparent}
+/* background: 예전 16:9 그림은 3:4로 다시 그리기 전까지 가운데를 잘라 써요 */
+.bg{position:absolute;inset:-2%;background:#000 50% 40%/cover no-repeat;transition:filter .6s,opacity .8s,background-position 5s ease-in-out}
+.bg.bus{background-image:url(bus_bg.jpg);background-position:62% 40%;animation:bus 3.2s ease-in-out infinite}
+.bg.living{background-image:url(living_bg.jpg);background-position:50% 60%}
+.bg.panL{background-position:0% 60%}.bg.panR{background-position:100% 60%}
+@keyframes bus{0%,100%{transform:translate(0,0)}25%{transform:translate(-1px,1px)}50%{transform:translate(1px,-1px)}75%{transform:translate(0,1px)}}
+@media (prefers-reduced-motion:reduce){.bg{animation:none!important;transition:filter .6s,opacity .8s}}
+.bg.dim{filter:brightness(.45) blur(1px)}
+.bg.night{filter:brightness(.38) saturate(.6) hue-rotate(200deg)}
+/* mood overlays for scene 2 */
+.warm{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(ellipse at 50% 55%,rgba(255,170,120,.0) 30%,rgba(255,150,90,.32) 100%)}
+.edge{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1s;box-shadow:inset 0 0 12cqmin rgba(220,30,50,.75)}
+/* 대화창이 사라져도 인물의 하단 경계가 드러나지 않도록 그림 안에서만 페이드한다. */
+.spr{position:absolute;left:50%;bottom:10%;height:82%;aspect-ratio:1050/1400;transform:translateX(-46%);opacity:0;transition:opacity .7s,transform .7s;pointer-events:none;
+ --fade-bottom:linear-gradient(#000 78%,rgba(0,0,0,.92) 85%,rgba(0,0,0,.58) 92%,rgba(0,0,0,.12) 98%,transparent);
+ -webkit-mask-image:var(--fade-bottom);mask-image:var(--fade-bottom);mask-size:100% 100%;transform-origin:50% 0}
+.shade{position:absolute;inset:54% 0 0;pointer-events:none;background:linear-gradient(transparent,rgba(15,11,22,.42) 55%,rgba(15,11,22,.8));opacity:0;transition:opacity .5s}
+.spr.on~.shade,.spr.side~.shade{opacity:1}
+.spr.on{opacity:1;transform:translateX(-50%)}
+.spr.leave{opacity:0;transform:translateX(-30%)}
+.spr.side{opacity:1;transform:translateX(-95%)}
+/* sprites: phone portrait, character fills the screen */
+@container (max-aspect-ratio:1/1){.spr{height:64%;bottom:21%}.spr.side{transform:translateX(-75%)}}
+/* 스튜디오가 보일 때는 인물을 자막 아래부터 화면 끝까지 채운다. */
+.spr.on{transition:opacity .7s,transform .32s,mask-size .32s}
+.game:has(.studio.on) .spr.on{transform:translate(-50%,max(13%,var(--studio-drop,0px))) scale(1.25);mask-size:100% 130%}
+@container (max-width:600px){
+ .game:has(.studio.on) .spr.on{transform:translate(-50%,max(24%,var(--studio-drop,0px))) scale(1.12)}
+}
+@media (prefers-reduced-motion:reduce){.spr.on{transition:none}}
+.box{position:absolute;left:2.5%;right:2.5%;bottom:calc(3% + env(safe-area-inset-bottom));min-height:20%;padding:2.2cqh 2.6cqw 2.4cqh;border-radius:14px;background:rgba(20,16,26,.84);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#f4ede4;font-size:clamp(15px,2.9cqh,22px);line-height:1.55;cursor:pointer;transition:opacity .25s}
+@container (max-aspect-ratio:1/1){.box{min-height:18%;padding:2.2cqh 4.5cqw 2.4cqh;font-size:clamp(16px,2.25cqh,20px)}}
+.box.hide{opacity:0;pointer-events:none}
+.name{position:absolute;top:-1.4em;left:2.4cqw;padding:.15em .8em;border-radius:8px;background:var(--acc);color:#1e1913;font-weight:700;font-size:.85em}
+.name:empty{display:none}
+/* 주인공 얼굴: 민재가 말하거나 생각할 때 대사창 왼쪽 위에 */
+.face{position:absolute;top:calc(14px - var(--face,76px));left:1.6cqw;width:var(--face,76px);height:var(--face,76px);border-radius:50%;border:3px solid #5d6b8a;background:#2a2433 url(minjae_base.webp) no-repeat;background-size:266px auto;background-position:-105px -52px;display:none;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.box.hasface .face{display:block}
+.box.hasface .name{left:calc(2.4cqw + var(--face,76px) + 6px)}
+/* 작가: 그림 없이 동그라미 실루엣 (ADR 0028) */
+.face.writer{background:radial-gradient(circle at 50% 40%,#a7adba 0 17%,transparent 18%),radial-gradient(ellipse 34% 30% at 50% 92%,#a7adba 0 98%,transparent 100%),#3a3f4b!important;border-color:#8a8f9c}
+/* 규칙이 인쇄된 카드 전체를 메뉴와 대화창 사이에 표시한다. */
+.letter{position:absolute;inset:calc(2% + 48px + env(safe-area-inset-top)) 4% calc(29% + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;
+ transform:scale(.94);opacity:0;pointer-events:none;transition:opacity .4s,transform .4s}
+.letter.on{opacity:1;transform:none}
+.letter img{max-width:100%;max-height:100%;border-radius:5px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.name.mono{background:#5d6b8a;color:#fff}
+.name.night{background:#3b4a7a;color:#fff}
+.txt.mono{color:#b9c8ff}
+.txt.narr{color:#e9e0d2;font-style:italic}
+.next{position:absolute;right:1.6cqw;bottom:.8cqh;font-size:.8em;opacity:.7;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+/* 패널 대사는 위에서만 표시하고, 화면 아래를 눌러도 다음 대사로 진행한다. */
+.studio{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .2s}
+.studio.on{opacity:1;pointer-events:auto;cursor:pointer}
+.panel{position:absolute;top:calc(2% + 50px + env(safe-area-inset-top));left:50%;width:78%;transform:translate(-50%,-8px);transition:transform .25s;
+ overflow:hidden;border-radius:12px;background:#1d1528;box-shadow:0 6px 24px rgba(0,0,0,.42)}
+.studio.on .panel{transform:translate(-50%,0)}
+.panel img{display:block;width:100%;aspect-ratio:16/8.8;object-fit:cover;object-position:50% 30%}
+.panel .say{padding:.6em 1.35em .65em .85em;line-height:1.42;font-size:clamp(16px,2.35cqh,22px);word-break:keep-all;overflow-wrap:anywhere}
+.panel .say b{color:#ffb38a;margin-right:.4em}
+.panel .tag{position:absolute;top:6px;left:6px;background:#ff3b6b;color:white;font-size:clamp(11px,1.3cqh,16px);letter-spacing:.08em;font-weight:700;border-radius:5px;padding:.12em .5em}
+.panel .next{right:.6em;bottom:.5em;font-size:.65em}
+@container (max-width:520px){
+ .panel .say{font-size:clamp(15px,4.15cqw,18px);padding:.55em 1.2em .55em .65em}
+}
+@media (prefers-reduced-motion:reduce){.studio,.panel{transition:none}}
+.phone{position:absolute;left:50%;top:50%;width:min(340px,80%);transform:translate(-50%,-46%) scale(.96);opacity:0;pointer-events:none;transition:.35s;border-radius:22px;background:#b2c7d9;padding:12px 12px 16px;box-shadow:0 10px 40px rgba(0,0,0,.5);font-size:clamp(13px,2.3cqh,16px)}
+.phone.on{opacity:1;transform:translate(-50%,-60%)}
+.phone .top{font-weight:700;color:#1f2a36;margin:0 0 8px 4px}
+.msg{display:flex;gap:6px;margin:6px 0;opacity:0;transform:translateY(6px);transition:.25s}
+.msg.on{opacity:1;transform:none}
+.msg .av{width:28px;height:28px;border-radius:10px;background:#f6c94a;display:grid;place-items:center;font-size:12px;font-weight:700;color:#5b3f00;flex:none}
+/* 민지 카톡 프로필: 민지 사진 얼굴을 잘라 써요 (ADR 0040) */
+.msg .av.minji{width:34px;height:34px;border-radius:12px;background:#9fc4cf url(minji_avatar.jpg) center/cover}
+.msg .bub{background:#fff;color:#111;border-radius:4px 12px 12px 12px;padding:5px 10px}
+.msg.me{justify-content:flex-end}.msg.me .bub{background:#fee500;border-radius:12px 4px 12px 12px}
+.choices{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(640px,90%);display:none;flex-direction:column;gap:1.3cqh;word-break:keep-all;overflow-wrap:anywhere}
+.choices.on{display:flex}
+.choices::before{content:"";position:absolute;z-index:-1;pointer-events:none;left:50%;transform:translateX(-50%);width:100cqw;top:-15cqh;bottom:-60cqh;background:linear-gradient(transparent,rgba(15,11,22,.6) 16cqh,rgba(15,11,22,.24))}
+@media (prefers-reduced-motion:no-preference){.choices.on{animation:choicesIn .24s .14s backwards}}
+@keyframes choicesIn{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+.choices .q{color:#fff;text-align:center;text-wrap:balance;font-weight:700;font-size:clamp(15px,3cqh,22px);text-shadow:0 2px 8px #000}
+.choices .calm{color:#e9e0d2;text-align:center;font-size:clamp(13px,2.2cqh,16px);text-shadow:0 1px 6px #000}
+.choices button{font:inherit;font-size:clamp(15px,2.7cqh,20px);text-align:left;min-height:44px;padding:1.2cqh 1.8cqw;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(28,22,38,.9);color:#f4ede4;cursor:pointer}
+@container (max-aspect-ratio:1/1){.choices{top:42%}.choices button{padding:1.1cqh 4cqw;font-size:clamp(15px,2.15cqh,19px)}}
+.choices button:hover,.choices button:focus-visible{border-color:var(--acc);outline:none;background:rgba(50,36,60,.95)}
+.timer{height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff6b6b,var(--acc));transform-origin:left}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chip{font-size:clamp(12px,2cqh,15px);padding:2px 10px;border-radius:999px;background:rgba(122,92,255,.85);color:#fff}
+.obs{position:absolute;inset:0;display:none}
+.obs.on{display:block}
+.obs .hint{line-height:1.25;position:absolute;left:50%;top:calc(3% + env(safe-area-inset-top));transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.65);color:#fff;font-size:clamp(13px,2.4cqh,18px);white-space:nowrap}
+.obs .done{position:absolute;left:50%;bottom:calc(6% + env(safe-area-inset-bottom));transform:translateX(-50%);font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:0 24px;border-radius:22px;border:0;background:var(--acc);color:#1e1913;cursor:pointer;display:none}
+.obs .done.on{display:block}
+.spot{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid #fff;background:rgba(122,92,255,.35);color:#fff;font:700 13px "Noto Sans KR";cursor:pointer;animation:pulse 1.4s ease-in-out infinite;display:grid;place-items:center;padding:0}
+.spot span{position:absolute;top:48px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;padding:1px 6px;border-radius:6px;background:rgba(0,0,0,.6)}
+.spot.seen{animation:none;background:rgba(232,145,90,.75);border-color:#ffd9bf}
+.spot:disabled{opacity:.35;cursor:default}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(122,92,255,0)}0%{box-shadow:0 0 0 0 rgba(122,92,255,.6)}}
+.clue{position:absolute;left:50%;top:11%;transform:translateX(-50%);width:min(560px,90%);padding:12px 16px;border-radius:12px;background:rgba(20,16,26,.92);color:#f4ede4;font-size:clamp(14px,2.5cqh,19px);opacity:0;transition:.25s;pointer-events:none}
+.clue.on{opacity:1}
+.clue b{color:#c9b8ff}
+/* 수치 알림은 화면 중앙, 패널이 길면 자막 바로 아래에 표시한다. */
+.toast{position:absolute;left:50%;top:calc(50% - 21px);width:max-content;max-width:94%;min-height:42px;display:grid;align-items:center;
+ padding:7px 18px;border-radius:999px;background:#ffad73;color:#29180d;box-shadow:0 3px 14px #160b2350;font-weight:700;line-height:1.25;text-align:center;word-break:keep-all;
+ opacity:0;transform:translate(-50%,6px);transition:opacity .2s,transform .2s;pointer-events:none;font-size:clamp(16px,4.6cqw,21px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.studio.on~.toast{top:var(--notice-top)}
+.card{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,8,14,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.card.on{display:grid}
+.card .in{width:min(560px,92%);max-height:92%;overflow:auto;padding:max(18px,4cqh) max(18px,4cqw);border-radius:16px;background:#1d1726;color:#f4ede4;text-align:center}
+.card h1{margin:0 0 .3em;font-size:clamp(22px,5cqh,38px);line-height:1.15}
+.card h2{margin:0 0 .6em;font-size:clamp(15px,2.8cqh,21px);font-weight:500;color:#cdbfae}
+.card p{margin:.4em 0;font-size:clamp(14px,2.4cqh,18px);color:#d8cdbf}
+.card .small{font-size:13px;color:#a99c8c}
+.card .rows{text-align:left;margin:1em 0;font-size:clamp(13px,2.3cqh,17px)}
+.card .rows div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #362d40}
+.card .rows div span:last-child{text-align:right;color:#ffcfae}
+.card button{font:inherit;font-size:16px;min-height:44px;padding:0 20px;margin:6px 4px 0;border-radius:22px;border:0;background:var(--acc);color:#1e1913;font-weight:700;cursor:pointer}
+.card button.alt{background:#3a3046;color:#f4ede4}
+.card .scenes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.card .scenes button{margin:0;flex:1 1 200px;text-align:left;padding:10px 16px;border-radius:14px;line-height:1.35}
+.card .scenes button small{display:block;font-weight:400;font-size:13px;opacity:.8}
+.fade{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity .8s}
+.fade.off{opacity:0}
+.menu{position:absolute;top:calc(2% + env(safe-area-inset-top));left:2%;font:inherit;font-size:13px;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;cursor:pointer;display:none}
+.menu.on{display:block}
+/* 소리 켜기/끄기 (ADR 0025) */
+.snd{position:absolute;top:calc(2% + env(safe-area-inset-top));left:2%;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.menu{left:calc(2% + 44px)}
+.obs,.clue{z-index:3}
+@container (max-aspect-ratio:1/1){.obs .hint{top:calc(2% + 46px + env(safe-area-inset-top))}.clue{top:calc(2% + 92px + env(safe-area-inset-top))}}
+@container (max-width:480px){.clue{width:95%;font-size:clamp(13px,4cqw,16px);line-height:1.35;padding:6px 10px}}
+@container (max-height:620px){.clue{top:calc(2% + 81px + env(safe-area-inset-top));padding:4px 8px}}
+
+/* 스틸 그림(노트북 태양, ADR 0036): 보드 전체를 덮고 대화창 아래에 있어요 */
+.still{position:absolute;inset:0;background:#000 50% 50%/cover no-repeat;opacity:0;transition:opacity .6s;pointer-events:none}
+.still.on{opacity:1}
+/* 소리 크기 창 (ADR 0037) */
+.vol{position:absolute;z-index:6;top:calc(2% + 44px + env(safe-area-inset-top));left:2%;display:none;min-width:250px;padding:10px 14px;border-radius:14px;background:rgba(20,16,26,.95);box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:15px;cursor:default}
+.vol.on{display:block}
+.vol label{display:grid;grid-template-columns:4.6em 1fr 1.6em;align-items:center;gap:10px;margin:6px 0;color:#f4ede4}
+.vol input{width:100%;min-height:28px;accent-color:var(--acc);cursor:pointer}
+.vol b{text-align:right;font-variant-numeric:tabular-nums}
+/* 개발자 모드 (?dev, ADR 0038) */
+.devb{position:absolute;z-index:7;top:calc(2% + env(safe-area-inset-top));right:2%;font:700 13px/1 system-ui,sans-serif;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid #ffd36b;background:rgba(40,30,0,.75);color:#ffd36b;cursor:pointer}
+.dev{position:absolute;inset:0;z-index:8;display:none;overflow:auto;padding:max(14px,3cqh) max(14px,3cqw) 40px;background:rgba(8,6,12,.94);font-size:14px;line-height:1.4}
+.dev.on{display:block}
+.dev .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dev h3{margin:14px 0 6px;font-size:1.05em;color:#ffd36b}
+.dev .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0}
+.dev .row>span{min-width:7.5em;color:#cdbfae}
+.dev button{font:inherit;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid #4a3f58;background:#2a2234;color:#f4ede4;cursor:pointer;text-align:left}
+.dev button.sub{background:#1f1a27;font-size:.92em;color:#d8cdbf}
+.dev button:hover{border-color:var(--acc)}
+.dev select{font:inherit;min-height:34px;padding:0 6px;border-radius:8px;border:1px solid #4a3f58;background:#2a2234;color:#f4ede4}
+.dev .note{color:#a99c8c;font-size:.92em;margin:4px 0}
+.dev .now{color:#9fe6b8;margin:4px 0}
+.dev label{display:flex;gap:8px;align-items:center;cursor:pointer}
+/* 입소 복기 카드 (ADR 0039) */
+.card .who3{display:flex;flex-direction:column;gap:8px;margin:12px 0 6px;text-align:left}
+.card .hc{display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:3px;align-items:start;padding:10px 12px;border-radius:14px;background:#271f31}
+.card .hc>*{grid-column:2}
+.card .hc .av{grid-column:1;grid-row:1/span 3;width:48px;height:48px;border-radius:50%;border:2px solid var(--acc);background:#2a2433 no-repeat}
+.card .hc .top{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.card .hc .nm{font-size:1.05em;margin-right:2px}
+.card .badge{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#ffd36b;color:#2a1f00}
+.card .hc .pick{font-size:clamp(13px,2.1cqh,16px);color:#f4ede4;word-break:keep-all;overflow-wrap:anywhere}
+.card .pills{display:flex;flex-wrap:wrap;gap:5px}
+.card .pill{font-size:13px;font-weight:700;padding:1px 9px;border-radius:999px}
+.card .pill.heart{background:#ff8fb1;color:#3a0a1a}.card .pill.ease{background:#7fdcaa;color:#0b2e1c}.card .pill.load{background:#ff7a66;color:#360a05}
+.card .pill.neg{background:transparent;color:#d8cdbf;box-shadow:inset 0 0 0 1.5px #6a5d78}
+.card .pill.none{background:#3a3046;color:#a99c8c;font-weight:500}
+.card .hc .tip{margin:0;font-size:clamp(12px,1.9cqh,15px);color:#b9ad9f;word-break:keep-all}
+.card .got{text-align:left;margin:6px 0 10px}
+.card .got h3{margin:10px 0 4px;font-size:clamp(13px,2cqh,15px);font-weight:500;color:#a99c8c}
+.card .got .chips{justify-content:flex-start}
+.card .got .chip{background:#3a3046}
+.card .got ul{margin:0;padding-left:1.2em;font-size:clamp(13px,2.1cqh,16px);color:#d8cdbf}
+
+/* 컴퓨터(마우스, 넓은 화면): 글자와 대화창 얼굴을 크게 (ADR 0030) */
+@media (hover:hover) and (pointer:fine) and (min-width:900px){
+ .game{--face:112px}
+ .box{font-size:clamp(22px,3.65cqh,36px);min-height:21%}
+ .choices{width:min(940px,92%)}
+ .choices .q{font-size:clamp(22px,4cqh,38px)}
+ .choices button{font-size:clamp(21px,3.3cqh,32px)}
+ .chip{font-size:clamp(17px,2.6cqh,24px)}
+ .clue{width:min(920px,92%);font-size:clamp(19px,2.95cqh,31px);line-height:1.4}
+ .obs .hint{font-size:clamp(18px,2.8cqh,26px)}
+ .obs .done{font-size:23px;min-height:52px;padding:0 30px;border-radius:26px}
+ .spot span{font-size:18px}
+ .panel .say{font-size:clamp(22px,3.35cqh,40px)}
+ .phone{width:min(520px,86%);font-size:clamp(18px,3cqh,25px)}
+ .toast{min-height:40px;font-size:clamp(19px,2.8cqh,28px)}
+ .card .in{width:min(840px,94%)}
+ .card h1{font-size:clamp(32px,6cqh,54px)}
+ .card h2{font-size:clamp(21px,3.5cqh,31px)}
+ .card p{font-size:clamp(19px,3.1cqh,27px)}
+ .card .rows{font-size:clamp(18px,3cqh,25px)}
+ .card .small{font-size:19px}
+ .card button{font-size:22px;min-height:52px;padding:0 24px;border-radius:26px}
+ .card .scenes button small{font-size:19px}
+ .menu{font-size:18px;min-height:40px}
+ .vol{font-size:19px;min-width:330px}
+ .devb{font-size:16px;min-height:40px}
+ .dev{font-size:18px}
+ .card .hc .av{width:64px;height:64px}
+ .card .hc .nm{font-size:22px}
+ .card .badge{font-size:16px}
+ .card .hc .pick{font-size:clamp(17px,2.6cqh,22px)}
+ .card .pill{font-size:17px}
+ .card .hc .tip{font-size:clamp(16px,2.4cqh,20px)}
+ .card .got h3{font-size:19px}
+ .card .got ul{font-size:clamp(17px,2.6cqh,22px)}
+ .obs .hint{line-height:1.15}
+ @container (max-height:830px){.clue{font-size:2.5cqh}}
+ .panel .say{line-height:1.32;padding-block:.4em}
+ @container (max-height:1000px){
+  .box{line-height:1.38;padding-block:1.7cqh}
+  .panel .say{font-size:3.1cqh}
+  .clue{padding:8px 12px}
+ }
+}
+</style>
+</head>
+<body>
+<div class="game" id="game">
+  <div class="bg bus" id="bg"></div>
+  <canvas class="spr" id="sprM" aria-label="강민재"></canvas>
+  <canvas class="spr" id="sprH" aria-label="옆자리 남자"></canvas>
+  <canvas class="spr" id="sprD" aria-label="한다온"></canvas>
+  <canvas class="spr" id="sprC" aria-label="윤채린"></canvas>
+  <canvas class="spr" id="sprJ" aria-label="서지안"></canvas>
+  <canvas class="spr" id="sprB" aria-label="최병철"></canvas>
+  <canvas class="spr" id="sprT" aria-label="오태양"></canvas>
+  <div class="shade"></div>
+  <div class="warm" id="warm"></div><div class="edge" id="edge"></div>
+  <div class="still" id="still" aria-hidden="true"></div>
+  <div class="studio" id="studio" role="button" tabindex="0" inert>
+    <div class="panel" id="panel">
+      <img id="panelImg" src="panel_happy.jpg" alt="스튜디오 패널 윤세라 교관과 탱자">
+      <div class="say"><span class="tag">STUDIO</span><b id="panelName"></b><span id="panelSay"></span><span class="next" aria-hidden="true">▼</span></div>
+    </div>
+  </div>
+  <div class="phone" id="phone"><div class="top">민지</div><div id="chat"></div></div>
+  <div class="obs" id="obs"><div class="hint" id="obsHint"></div><button type="button" class="done" id="obsDone">다 봤어요</button></div>
+  <div class="clue" id="clue"></div>
+  <div class="choices" id="choices"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="box hide" id="box" role="button" tabindex="0" aria-label="대사 넘기기"><span class="face" id="face" aria-hidden="true"></span><span class="name" id="name"></span><div class="txt" id="txt"></div><span class="next" id="nextI">▼</span></div>
+  <div class="letter" id="letter" aria-hidden="true"><img src="letter_rules.jpg" alt="입주 규칙 편지"></div>
+  <div class="card on" id="card"><div class="in" id="cardIn"></div></div>
+  <button type="button" class="menu" id="menu">처음 화면</button>
+  <button type="button" class="snd" id="snd" aria-label="소리 크기" aria-expanded="false">🔊</button>
+  <div class="vol" id="vol" role="dialog" aria-label="소리 크기">
+    <label>효과음<input type="range" min="0" max="10" step="1" id="volSfx"><b id="volSfxN"></b></label>
+    <label>배경음악<input type="range" min="0" max="10" step="1" id="volBgm"><b id="volBgmN"></b></label>
+  </div>
+  <div class="fade" id="fade"></div>
+  <button type="button" class="devb" id="devb" hidden>DEV</button>
+  <div class="dev" id="dev" role="dialog" aria-label="개발자 모드"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const IW=1050,IH=1400;
+
+/* ---------------- sprite (WebGL): base + blink + 2 expressions, mask R=eyes G=face ---------------- */
+const VS='attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
+const FS=`precision highp float;varying vec2 v;uniform sampler2D tB,tC,tA,tE,tM,tF;
+uniform float breath,tilt,fid,fidR,ear,blink,exA,exB,exC;
+uniform vec4 uHead,uChest,uHandB,uEarB;uniform vec2 uLift,uHandP,uEarP;uniform float uCx,uSide;
+const vec2 S=vec2(${IW}.,${IH}.);
+vec2 rot(vec2 p,vec2 c,float a){vec2 d=p-c;float s=sin(a),k=cos(a);return c+vec2(k*d.x+s*d.y,-s*d.x+k*d.y);}
+float boxw(vec2 p,vec4 b,float f){return smoothstep(b.x-f,b.x,p.x)*(1.-smoothstep(b.y,b.y+f,p.x))*smoothstep(b.z-f,b.z,p.y)*(1.-smoothstep(b.w,b.w+f,p.y));}
+void main(){
+ vec2 p=v*S;vec2 q=p;
+ q.y+=breath*(1.-smoothstep(uLift.x,uLift.y,p.y));
+ float chest=smoothstep(uChest.x,uChest.y,p.y)*(1.-smoothstep(uChest.z,uChest.w,p.y));
+ q.x-=(p.x-uCx)*0.00055*breath*chest;
+ float head=1.-smoothstep(uHead.z,uHead.w,p.y);
+ q=mix(q,rot(q,uHead.xy,tilt),head);
+ float hw=boxw(p,uHandB,44.);
+ q.y+=fid*clamp((p.x-uHandP.x)/uSide,-1.,1.)*hw;
+ q=mix(q,rot(q,uHandP,fidR),hw);
+ float ew=boxw(p,uEarB,20.)*smoothstep(uEarP.y,uEarP.y+33.,p.y);
+ q=mix(q,rot(q,uEarP,ear),ew);
+ vec2 uv=clamp(q/S,vec2(0.),vec2(1.));
+ vec4 m=texture2D(tM,uv);
+ vec4 c=texture2D(tB,uv);
+ c=mix(c,texture2D(tA,uv),m.g*exA);
+ c=mix(c,texture2D(tE,uv),m.g*exB);
+ c=mix(c,texture2D(tF,uv),m.g*exC);
+ c=mix(c,texture2D(tC,uv),m.r*blink*(1.-max(exB,exC)));
+ gl_FragColor=c;
+}`;
+function img(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
+function makeSprite(cv,cfg){
+ const gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false});
+ const st={exA:0,exB:0,exC:0,tA:0,tB:0,tX:0,fid:cfg.fidget?1:0,el:cv,cfg,ready:false};
+ if(!gl)return {st,load:Promise.resolve(),setImgs:async()=>{}};
+ let U={},blinks=[],nextBlink=1+Math.random(),t0=performance.now(),fidBurst=0,nextFid=0;
+ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+ const tex=(i,u,pm)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,pm);
+  for(const[n,x]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,n,x);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i);return t};
+ const size=()=>{const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));gl.viewport(0,0,cv.width,cv.height)};
+ const blinkVal=t=>{let b=0;for(const s of blinks){const x=t-s;if(x<0||x>.2)continue;b=Math.max(b,x<.06?x/.06:x<.1?1:1-(x-.1)/.1)}return b};
+ const frame=()=>{
+  const t=(performance.now()-t0)/1000,r=reduce?0:1;
+  if(t>nextBlink){blinks.push(t);if(Math.random()<.25)blinks.push(t+.3);nextBlink=t+2.8+Math.random()*3.2}
+  blinks=blinks.filter(s=>t-s<1);
+  st.exA+=(st.tA-st.exA)*.08;st.exB+=(st.tB-st.exB)*.08;st.exC+=(st.tX-st.exC)*.08;
+  if(st.fid&&t>nextFid){fidBurst=t;nextFid=t+1.6+Math.random()*2.2}
+  const fx=t-fidBurst,fon=st.fid&&fx<1.1?Math.sin(Math.PI*fx/1.1):0;
+  const br=r*(0.5-0.5*Math.cos(t*2*Math.PI/4.0))*cfg.breath;
+  const tl=r*(0.004*Math.sin(t*2*Math.PI/6.9+cfg.phase)+0.0015*Math.sin(t*2*Math.PI/2.9+1));
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform1f(U.breath,br);gl.uniform1f(U.tilt,tl);
+  gl.uniform1f(U.fid,r*fon*3.5*Math.sin(t*2*Math.PI*2.3));gl.uniform1f(U.fidR,r*fon*0.012*Math.sin(t*2*Math.PI*1.7));
+  gl.uniform1f(U.ear,cfg.ear?r*(0.05*Math.sin(t*2*Math.PI/1.9)+0.02*Math.sin(t*2*Math.PI/1.1+.4)+fon*0.06*Math.sin(t*9)):0);
+  gl.uniform1f(U.blink,blinkVal(t));gl.uniform1f(U.exA,st.exA);gl.uniform1f(U.exB,st.exB);gl.uniform1f(U.exC,st.exC);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  requestAnimationFrame(frame);
+ };
+ /* imgs: 기본, 눈 감음, 표정 A, 표정 B, 마스크, (표정 C). C가 없으면 기본 그림으로 채워요 (ADR 0026) */
+ const full=a=>a.length>5?a:[...a,a[0]];
+ let pr=null,texs=[];
+ /* 그림 6장(기본, 눈 감음, 표정 A, B, 마스크, C)과 warp 좌표를 GPU에 올려요. 옷을 바꿀 때(setImgs)도 같은 길이에요 */
+ const upload=(ims,w)=>{
+  gl.useProgram(pr);for(const t of texs)gl.deleteTexture(t);texs=ims.map((im,i)=>tex(im,i,i!==4));
+  gl.uniform4fv(U.uHead,w.head);gl.uniform4fv(U.uChest,w.chest);gl.uniform2fv(U.uLift,w.lift);gl.uniform1f(U.uCx,w.cx);
+  gl.uniform4fv(U.uHandB,w.handB||[-999,-998,-999,-998]);gl.uniform2fv(U.uHandP,w.handP||[0,0]);gl.uniform1f(U.uSide,w.side||60);
+  gl.uniform4fv(U.uEarB,w.earB||[-999,-998,-999,-998]);gl.uniform2fv(U.uEarP,w.earP||[-999,-999]);
+ };
+ const load=Promise.all(full(cfg.imgs).map(img)).then(ims=>{
+  pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+  const names=['tB','tC','tA','tE','tM','tF'];
+  for(const n of[...names,'breath','tilt','fid','fidR','ear','blink','exA','exB','exC','uHead','uChest','uHandB','uEarB','uLift','uHandP','uEarP','uCx','uSide'])U[n]=gl.getUniformLocation(pr,n);
+  names.forEach((n,i)=>gl.uniform1i(U[n],i));
+  upload(ims,cfg.warp);
+  new ResizeObserver(size).observe(cv);size();st.ready=true;requestAnimationFrame(frame);
+ });
+ const setImgs=async(imgs,warp)=>{await load;const ims=await Promise.all(full(imgs).map(img));upload(ims,warp||cfg.warp)};
+ return {st,load,setImgs};
+}
+/* ---------------- 출연자 표 CAST (ADR 0044): 옷마다 그림 6장 + warp 좌표 + 대화창 얼굴. 날 파일에서 outfits 를 더해요 ----------------
+   imgs 순서 = 기본, 눈 감음, 표정 A, 표정 B, 마스크, (표정 C). 좌표는 1050x1400 스프라이트 기준.
+   표정: 궁현 A 미소·B 당황(손은 그림 밖이라 오른쪽 소매 끝을 꼼지락) / 다온 A 부드러운 미소·B 곤란 / 채린 A 도발 웃음·B 굳은 얼굴·C 웃음 참기 /
+   지안 A 건조한 미소·B 피곤·C 크게 웃음 / 병철 A 외침·B 머쓱 / 태양 A 자신만만·B 들킴 */
+const CAST={
+ minjae:{name:'강민재',nick:'민재',canvas:'sprM',breath:5,phase:1,fidget:false,outfits:{base:{
+  imgs:['minjae_base.webp','minjae_closed.webp','minjae_smile.webp','minjae_base.webp','mask_minjae.png'],
+  warp:{head:[551,574,474,596],chest:[618,772,971,1147],lift:[1081,1368],cx:551,handB:[408,772,1026,1186],handP:[590,1108],side:61,earB:[618,717,1180,1307],earP:[662,1169]},
+  face:[553,343,276]}}},
+ hyun:{name:'남궁현',nick:'궁현',canvas:'sprH',breath:5,phase:0,fidget:true,outfits:{base:{
+  imgs:['hyun_base.webp','hyun_closed.webp','hyun_smile.webp','hyun_flustered.webp','mask_hyun.png'],
+  warp:{head:[580,610,540,640],chest:[640,800,1000,1180],lift:[1100,1400],cx:580,handB:[820,1000,1180,1400],handP:[910,1290],side:61},
+  face:[580,380,360]}}},
+ daon:{name:'한다온',nick:'다온',canvas:'sprD',breath:4,phase:2,fidget:false,outfits:{base:{
+  imgs:['daon_base.webp','daon_laugh.webp','daon_soft.webp','daon_trouble.webp','mask_daon.png'],
+  warp:{head:[500,610,500,620],chest:[560,680,860,980],lift:[860,1000],cx:500},
+  face:[505,375,300]}}},
+ chaerin:{name:'윤채린',nick:'채린',canvas:'sprC',breath:4,phase:1.3,fidget:false,outfits:{base:{
+  imgs:['chaerin_base.webp','chaerin_closed.webp','chaerin_smirk.webp','chaerin_hurt.webp','mask_chaerin.png','chaerin_blush.webp'],
+  warp:{head:[520,520,470,540],chest:[560,660,880,980],lift:[900,1050],cx:520},
+  face:[520,375,300]}}},
+ jian:{name:'서지안',nick:'지안',canvas:'sprJ',breath:4,phase:2.6,fidget:false,outfits:{base:{
+  imgs:['jian_base.webp','jian_closed.webp','jian_dry.webp','jian_tired.webp','mask_jian.png','jian_laugh.webp'],
+  warp:{head:[565,450,400,470],chest:[520,620,820,920],lift:[900,1050],cx:560},
+  face:[565,345,290]}}},
+ byeongcheol:{name:'최병철',nick:'병철',canvas:'sprB',breath:5,phase:.7,fidget:false,outfits:{base:{
+  imgs:['byeongcheol_base.webp','byeongcheol_closed.webp','byeongcheol_shout.webp','byeongcheol_sheepish.webp','mask_byeongcheol.png'],
+  warp:{head:[510,500,470,540],chest:[560,680,950,1100],lift:[1000,1200],cx:510},
+  face:[510,330,300]}}},
+ taeyang:{name:'오태양',nick:'태양',canvas:'sprT',breath:3.5,phase:1.9,fidget:false,outfits:{base:{
+  imgs:['taeyang_base.webp','taeyang_closed.webp','taeyang_smug.webp','taeyang_caught.webp','mask_taeyang.png'],
+  warp:{head:[517,570,540,610],chest:[620,720,950,1050],lift:[1000,1200],cx:520},
+  face:[520,400,320]}}},
+};
+const SPR={};
+for(const k in CAST){const c=CAST[k],o=c.outfits.base;c.cur='base';
+ SPR[k]=makeSprite($(c.canvas),{imgs:o.imgs,breath:c.breath,phase:c.phase,fidget:c.fidget,ear:false,warp:o.warp})}
+const M=SPR.minjae,H=SPR.hyun,D=SPR.daon,C=SPR.chaerin,J=SPR.jian,B=SPR.byeongcheol,T=SPR.taeyang;
+const face=(s,a,b,c=0)=>{s.st.tA=a;s.st.tB=b;s.st.tX=c};
+const SPRITES=[M,H,D,C,J,B,T];
+/* 옷 바꾸기: 그 옷 그림으로 텍스처만 바꿔요. 그림이 아직 없는 옷은 base 로 대신해요 */
+async function wear(who,outfit){
+ const c=CAST[who];let o=c.outfits[outfit];
+ if(!o){console.warn('옷 그림 없음, base 로 대신해요:',who,outfit);outfit='base';o=c.outfits.base}
+ S.wear[who]=outfit;
+ if(c.cur===outfit)return;
+ c.cur=outfit;await SPR[who].setImgs(o.imgs,o.warp);buildFaces();
+}
+async function restoreWear(){for(const k in CAST){const w=S.wear[k]||'base';if(CAST[k].cur!==w)await wear(k,w)}}
+/* 스틸 그림: still('taeyang_laptop') 켜기, still(null) 끄기 */
+function still(name){const el=$('still');if(name)el.style.backgroundImage='url('+name+'.jpg)';el.classList.toggle('on',!!name)}
+
+/* ---------------- sound (ADR 0025, 0037): 효과음 game/sfx, 배경음악 game/bgm. 첫 터치 뒤에 켜져요 ---------------- */
+const SFX=['ui_next','ui_select','ui_confirm','ui_good','ui_bad','ui_observe_tap','ui_open','ui_close','ui_toggle','clue_found',
+ 'meter_heart_up','meter_ease_up','meter_load_up','heartbeat','phone_vibrate','phone_message','panel_happy','panel_cringe',
+ 'whoosh','night_interview','dex_get','memory_card','doorbell','door_open','amb_bus','suitcase_wheels','glass_clink'];
+const SND={ctx:null,sfxOut:null,bgmOut:null,duckG:null,buf:{},amb:null,want:null,music:null,musicWant:null,slot:null,ducked:false};
+/* 소리 크기 0~10 (효과음, 배경음악). 실제 크기는 (값/10)². 예전 켜기/끄기 값(mosol_sound)은 옮겨요 */
+const VOL=(()=>{try{const v=JSON.parse(localStorage.getItem('mosol_vol'));if(v&&v.sfx>=0&&v.bgm>=0)return v}catch(e){}
+ return localStorage.getItem('mosol_sound')==='off'?{sfx:0,bgm:0}:{sfx:10,bgm:5}})();
+const gainOf=v=>(v/10)**2;
+/* 배경음악 (ADR 0037): 곡 파일과 자리. 자리별 곡은 개발자 모드에서 바꿀 수 있어요(localStorage mosol_bgm_map) */
+const MUSIC={track1:'bgm/track1.mp3',track2:'bgm/track2.mp3',track3:'bgm/track3.mp3',track5:'bgm/track5.mp3',track7:'bgm/track7.mp3',amb_night:'bgm/amb_night.mp3'};
+const TRACKS=['track1','track2','track3','track5','track7'];
+const BGM_DEFAULT={title:'track7',bus:'track7',living:'track1',tense:'track5',rules:'track3',night:'track2',review:'track7'};
+const BGM_NAME={title:'첫 화면',bus:'장면 1 버스',living:'거실 일상·지안',tense:'채린 도착',rules:'규칙 발표',night:'밤 인터뷰',review:'복기 카드'};
+const BGM_SLOT={...BGM_DEFAULT};
+try{const m=JSON.parse(localStorage.getItem('mosol_bgm_map')||'{}');for(const k in m)if(k in BGM_SLOT&&MUSIC[m[k]])BGM_SLOT[k]=m[k]}catch(e){}
+async function loadSound(n){
+ const url='sfx/'+n+'.mp3';
+ // 로컬 서버가 동시 요청 중 연결을 끊으면 해당 파일만 한 번 더 받는다.
+ const r=await fetch(url).catch(async()=>{await sleep(200);return fetch(url)});
+ if(!r.ok)throw new Error(url+' '+r.status);
+ const data=await r.arrayBuffer();
+ SND.buf[n]=await new Promise((ok,no)=>SND.ctx.decodeAudioData(data,ok,no));
+ if(SND.want&&SND.want[0]===n)startLoop();
+}
+/* 긴 곡은 필요할 때 받아 디코드하고, 디코드한 곡은 최근 3개만 남겨요(아이폰 메모리) */
+const MBUF=new Map();
+function musicBuf(n){
+ if(MBUF.has(n)){const p=MBUF.get(n);MBUF.delete(n);MBUF.set(n,p);return p}
+ const p=fetch(MUSIC[n]).then(r=>{if(!r.ok)throw new Error(MUSIC[n]+' '+r.status);return r.arrayBuffer()})
+  .then(d=>new Promise((ok,no)=>SND.ctx.decodeAudioData(d,ok,no)));
+ p.catch(e=>{console.warn('배경음악 로드 실패',n,e);MBUF.delete(n)});
+ MBUF.set(n,p);
+ while(MBUF.size>3)MBUF.delete(MBUF.keys().next().value);
+ return p;
+}
+function sndInit(){
+ if(SND.ctx){if(SND.ctx.state==='suspended')SND.ctx.resume();return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ SND.ctx=new AC();
+ SND.sfxOut=SND.ctx.createGain();SND.sfxOut.connect(SND.ctx.destination);
+ SND.duckG=SND.ctx.createGain();SND.duckG.gain.value=SND.ducked?.6:1;SND.duckG.connect(SND.ctx.destination);
+ SND.bgmOut=SND.ctx.createGain();SND.bgmOut.connect(SND.duckG);
+ applyVol();
+ for(const n of SFX)loadSound(n).catch(e=>console.warn('효과음 로드 실패',n,e));
+ if(SND.musicWant)bgmTrack(SND.musicWant.n);
+ startLoop();
+}
+addEventListener('pointerdown',sndInit,true);addEventListener('keydown',sndInit,true);
+function playBuf(buf,vol,isLoop,out,fadeIn=0){
+ const s=SND.ctx.createBufferSource(),g=SND.ctx.createGain();s.buffer=buf;s.loop=!!isLoop;
+ if(fadeIn){const t=SND.ctx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+fadeIn)}else g.gain.value=vol;
+ s.connect(g);g.connect(out);s.start();return {s,g};
+}
+function fadeOut(a,sec=.8){if(!a)return;const t=SND.ctx.currentTime;a.g.gain.cancelScheduledValues(t);a.g.gain.setValueAtTime(a.g.gain.value,t);a.g.gain.linearRampToValueAtTime(0,t+sec);a.s.stop(t+sec+.1)}
+function sfx(n,vol=.5){if(SND.ctx&&SND.buf[n])playBuf(SND.buf[n],vol,false,SND.sfxOut)}
+/* 반복 환경음(amb_bus, amb_night)은 배경음악 크기를 따라요 */
+function loop(n,vol=.4){stopLoop();SND.want=[n,vol];startLoop()}
+function startLoop(){
+ const w=SND.want;if(!SND.ctx||!w||SND.amb)return;
+ const p=MUSIC[w[0]]?musicBuf(w[0]):SND.buf[w[0]]?Promise.resolve(SND.buf[w[0]]):null;if(!p)return;
+ p.then(buf=>{if(SND.want===w&&!SND.amb)SND.amb={n:w[0],...playBuf(buf,w[1],true,SND.bgmOut,.6)}}).catch(()=>{});
+}
+function stopLoop(){SND.want=null;const a=SND.amb;SND.amb=null;if(a)fadeOut(a)}
+/* 배경음악: bgm('자리') 또는 bgm(null). 같은 곡이면 이어서, 다른 곡이면 1.2초 교차 페이드 */
+function bgm(slot){SND.slot=slot;bgmTrack(slot?BGM_SLOT[slot]:null)}
+function bgmTrack(n){
+ const want=n?{n}:null;SND.musicWant=want;devNow();
+ if(!SND.ctx)return;
+ if(SND.music&&n&&SND.music.n===n)return;
+ if(SND.music){fadeOut(SND.music,1.2);SND.music=null}
+ if(!n)return;
+ musicBuf(n).then(buf=>{if(SND.musicWant!==want)return;SND.music={n,...playBuf(buf,.55,true,SND.bgmOut,1.2)}}).catch(()=>{});
+}
+/* 관찰 모드 동안 배경음악을 60%로 */
+function duck(on){SND.ducked=on;if(!SND.ctx)return;const g=SND.duckG.gain,t=SND.ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(on?.6:1,t+.5)}
+/* 스피커 버튼: 효과음·배경음악 크기 0~10 (ADR 0037) */
+function applyVol(){
+ if(SND.sfxOut)SND.sfxOut.gain.value=gainOf(VOL.sfx);if(SND.bgmOut)SND.bgmOut.gain.value=gainOf(VOL.bgm);
+ localStorage.setItem('mosol_vol',JSON.stringify(VOL));localStorage.removeItem('mosol_sound');
+ $('volSfx').value=VOL.sfx;$('volBgm').value=VOL.bgm;$('volSfxN').textContent=VOL.sfx;$('volBgmN').textContent=VOL.bgm;
+ $('snd').textContent=VOL.sfx+VOL.bgm>0?'🔊':'🔇';
+}
+function volOpen(on){$('vol').classList.toggle('on',on);$('snd').setAttribute('aria-expanded',String(on))}
+$('snd').onclick=e=>{e.stopPropagation();sndInit();volOpen(!$('vol').classList.contains('on'))};
+for(const [id,k] of [['volSfx','sfx'],['volBgm','bgm']]){
+ $(id).addEventListener('input',()=>{VOL[k]=+$(id).value;applyVol()});
+ if(k==='sfx')$(id).addEventListener('change',()=>sfx('ui_toggle',.4));
+}
+$('vol').addEventListener('click',e=>e.stopPropagation());
+addEventListener('pointerdown',e=>{if($('vol').classList.contains('on')&&!e.target.closest('#vol,#snd'))volOpen(false)},true);
+applyVol();
+
+/* ---------------- 대화창 얼굴: 그림이 있는 출연자는 말할 때 대화창 왼쪽 위에 얼굴이 나와요 ----------------
+   [그림, 얼굴 가운데 x, y, 잘라 낼 너비] 1050x1400 스프라이트 기준 */
+const FACES={'작가':'writer'};
+function buildFaces(){
+ for(const k in CAST){const c=CAST[k],o=c.outfits[c.cur];FACES[c.name]=[o.imgs[0],...o.face];if(k==='hyun')FACES['???']=FACES[c.name]}
+}
+buildFaces();
+function setFace(who){
+ const fe=$('face'),key=(who||'').split(' · ')[0],f=FACES[key];
+ box.classList.toggle('hasface',!!f);fe.className='face'+(f==='writer'?' writer':'');fe.removeAttribute('style');
+ if(f&&f!=='writer'){const w=fe.clientWidth||70,k=w/f[3],h=w/2;fe.style.backgroundImage='url('+f[0]+')';fe.style.backgroundSize=(IW*k)+'px auto';
+  fe.style.backgroundPosition=(h-f[1]*k)+'px '+(h-f[2]*k)+'px';if(key!=='강민재')fe.style.borderColor='var(--acc)'}
+}
+
+/* ---------------- dialogue engine ---------------- */
+const box=$('box'),nm=$('name'),tx=$('txt'),nextI=$('nextI');
+let advance=null,typing=null;
+function showBox(on){box.classList.toggle('hide',!on);box.inert=!on}
+function say(who,text,kind){
+ showBox(true);
+ nm.textContent=who||'';setFace(who);nm.className='name'+(kind==='mono'?' mono':kind==='night'?' night':'');
+ tx.className='txt'+(kind==='mono'||kind==='narr'?' '+kind:'');
+ return new Promise(res=>{
+  let i=0,done=false;tx.textContent='';nextI.style.visibility='hidden';clearInterval(typing);
+  const full=()=>{done=true;clearInterval(typing);tx.textContent=text;nextI.style.visibility='visible'};
+  typing=setInterval(()=>{i++;tx.textContent=text.slice(0,i);if(i>=text.length)full()},reduce?1:28);
+  advance=()=>{if(!done){full();return}advance=null;sfx('ui_next',.4);res()};
+ });
+}
+const narr=t=>say('',t,'narr'),mono=t=>say('강민재',t,'mono');
+function go(){if(advance)advance()}
+box.addEventListener('click',go);
+addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&advance&&!$('choices').classList.contains('on')&&!e.target.closest?.('#vol,#dev,#devb,#snd')&&!$('dev').classList.contains('on')){e.preventDefault();go()}});
+
+const studio=$('studio');
+// 자막이 여러 줄일 때에도 줌 배율은 유지하고 인물의 머리가 패널 아래에 오도록 한다.
+function layoutStudio(){
+ const panel=$('panel'),game=$('game');
+ const bottom=panel.offsetTop+panel.offsetHeight;
+ const noticeTop=Math.max(game.clientHeight/2-21,bottom+10);
+ game.style.setProperty('--notice-top',noticeTop+'px');
+ const edge=studio.classList.contains('withNotice')?noticeTop+$('toast').offsetHeight:bottom;
+ game.style.setProperty('--studio-drop',(edge-game.clientHeight*.18)+'px');
+}
+new ResizeObserver(layoutStudio).observe($('panel'));
+studio.addEventListener('click',go);
+function showStudio(on){
+ studio.inert=!on;
+ studio.classList.toggle('withNotice',on&&$('toast').classList.contains('on'));
+ if(on)layoutStudio();
+ studio.classList.toggle('on',on);
+}
+/* 패널 세트 (ADR 0044): 날마다 S.panel 로 바꿔요. 없는 표정은 비슷한 것으로 대신해요 */
+const PANEL_SETS={
+ seira:{names:'윤세라, 탱자',img:{happy:'panel_happy.jpg',cringe:'panel_cringe.jpg'}},       // 1일차
+ // guest:{names:'애리, 망치',img:{happy,cringe,shock,stop,sigh,flutter}}                    // 2일차 (그림이 생기면 더해요)
+};
+const PANEL_FALLBACK={shock:'cringe',stop:'cringe',sigh:'cringe',flutter:'happy'};
+function panelImg(mood){const set=PANEL_SETS[S.panel]||PANEL_SETS.seira;return set.img[mood]||set.img[PANEL_FALLBACK[mood]]||set.img.cringe}
+async function panelSay(mood,lines){
+ showBox(false);
+ $('panelImg').src=panelImg(mood);
+ showStudio(true);
+ if(mood==='happy'||mood==='flutter')sfx('panel_happy',.3);else sfx('panel_cringe',.55);
+ for(const [who,line] of lines){
+  $('panelName').textContent=who;
+  $('panelSay').textContent=line;
+  await new Promise(resolve=>{advance=()=>{advance=null;sfx('ui_next',.4);resolve()}});
+ }
+ showStudio(false);
+}
+function toast(t){
+ if(!t.startsWith('기억 카드'))sfx(/부담 \+/.test(t)?'meter_load_up':/설렘 \+/.test(t)?'meter_heart_up':/(편안|친밀) \+/.test(t)?'meter_ease_up':/-\d/.test(t)?'ui_bad':'ui_good',.45);
+ const o=$('toast');o.textContent=t;o.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>o.classList.remove('on'),1800)}
+function show(s,state){s.st.el.classList.remove('on','leave','side');if(state)s.st.el.classList.add(state)}
+const bg=$('bg');
+function setBg(kind){bg.className='bg '+kind}
+async function fadeTo(fn){sfx('whoosh',.3);$('fade').classList.remove('off');await sleep(700);fn&&fn();await sleep(100);$('fade').classList.add('off');await sleep(500)}
+
+/* ---------------- 기억 카드 (상태 S 는 코어에 있어요) ---------------- */
+function card(t){if(!S.cards.includes(t)){S.cards.push(t);sfx('memory_card',.45);toast('기억 카드: '+t)}}
+
+/* ---------------- phone ---------------- */
+async function phone(msgs){
+ const ph=$('phone'),chat=$('chat');chat.innerHTML='';ph.classList.add('on');showBox(false);bg.classList.add('dim');sfx('phone_vibrate',.5);
+ await sleep(500);
+ for(const[me,m]of msgs){
+  const d=document.createElement('div');d.className='msg'+(me?' me':'');
+  d.innerHTML=(me?'':'<span class="av minji" role="img" aria-label="민지"></span>')+'<span class="bub"></span>';d.querySelector('.bub').textContent=m;
+  chat.appendChild(d);await sleep(60);d.classList.add('on');if(!me)sfx('phone_message',.3);await sleep(me?700:1000);
+ }
+ await narr('(민지가 보낸 카톡. 화면을 눌러 넘겨요.)');
+ ph.classList.remove('on');bg.classList.remove('dim');sfx('ui_close',.35);
+}
+
+/* ---------------- observation ----------------
+   opts.wait=true: no auto close, the player presses "다 봤어요" when ready */
+async function observe(s,clues,need,opts={}){
+ // 패널 퇴장 후 원래 구도로 돌아온 시점의 좌표로 관찰점을 배치한다.
+ await Promise.allSettled(s.st.el.getAnimations().map(a=>a.finished));
+ S.obs=[];
+ return new Promise(res=>{
+  const obs=$('obs'),hint=$('obsHint'),clue=$('clue'),done=$('obsDone');
+  obs.querySelectorAll('.spot').forEach(x=>x.remove());done.classList.remove('on');
+  showBox(false);obs.classList.add('on');bg.classList.add('dim');sfx('ui_open',.35);duck(true);
+  const r=s.st.el.getBoundingClientRect(),g=$('game').getBoundingClientRect();
+  let picked=0;
+  const upd=()=>hint.textContent='관찰 모드 · 두 곳을 골라 보세요 ('+picked+'/'+need+')';upd();
+  const close=()=>{sfx('ui_close',.35);duck(false);clue.classList.remove('on');obs.classList.remove('on');bg.classList.remove('dim');done.classList.remove('on');res()};
+  done.onclick=close;
+  for(const c of clues){
+   const b=document.createElement('button');b.className='spot';b.type='button';
+   b.style.left=(r.left-g.left+c.x/IW*r.width)+'px';b.style.top=Math.min(g.height*.9,(r.top-g.top+c.y/IH*r.height))+'px';
+   b.innerHTML='+<span>'+c.label+'</span>';b.setAttribute('aria-label',c.label+' 보기');
+   b.onclick=async()=>{
+    const seen=b.classList.contains('seen');
+    if(!seen){if(picked>=need)return;picked++;b.classList.add('seen');S.obs.push(c.id);upd();sfx('ui_observe_tap',.5);sfx('clue_found',.35)}
+    else sfx('ui_observe_tap',.4);
+    clue.innerHTML='<b>'+c.label+'</b> · '+c.text;clue.classList.add('on');
+    if(picked>=need){obs.querySelectorAll('.spot:not(.seen)').forEach(x=>x.disabled=true);
+     if(opts.wait){done.classList.add('on');hint.textContent='본 단서는 다시 눌러 볼 수 있어요'}
+     else if(!seen){await sleep(2600);close()}}
+   };
+   obs.appendChild(b);
+  }
+ });
+}
+
+/* ---------------- choice. sec=0 means no time limit ---------------- */
+function choose(q,opts,sec,clues){
+ return new Promise(res=>{
+  const c=$('choices');c.innerHTML='';showBox(false);
+  const h=document.createElement('div');h.className='q';h.textContent=q;c.appendChild(h);
+  if(S.obs.length&&clues){const ch=document.createElement('div');ch.className='chips';
+   for(const id of S.obs){const k=clues.find(x=>x.id===id);const s=document.createElement('span');s.className='chip';s.textContent=k.chip;ch.appendChild(s)}c.appendChild(ch)}
+  let raf,bar;
+  if(sec){const tm=document.createElement('div');tm.className='timer';tm.innerHTML='<i></i>';c.appendChild(tm);bar=tm.firstChild}
+  let done=false;const end=k=>{if(done)return;done=true;cancelAnimationFrame(raf);c.classList.remove('on');res(k)};
+  opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.t;b.onclick=()=>{sfx('ui_confirm',.5);end(o.k)};c.appendChild(b)});
+  c.classList.add('on');
+  if(sec){const t0=performance.now();const tick=()=>{const x=(performance.now()-t0)/1000/sec;bar.style.transform='scaleX('+Math.max(0,1-x)+')';if(x>=1)end('silence');else raf=requestAnimationFrame(tick)};tick()}
+ });
+}
+
+/* ---------------- 화면 정리 (첫 화면 menu() 는 코어에 있어요) ---------------- */
+function hideAll(){stopLoop();letter(false);still(null);for(const s of SPRITES)show(s,null);showBox(false);showStudio(false);$('warm').style.opacity=0;$('edge').style.opacity=0;$('menu').classList.remove('on')}
+$('menu').onclick=()=>location.reload();
+
+/* 규칙 편지 (ADR 0029) */
+function letter(on){
+ const el=$('letter');el.classList.toggle('on',on);el.setAttribute('aria-hidden',String(!on));
+ if(on)sfx('ui_open',.35);
+}
+
+
+/* =====================================================================
+   코어 (ADR 0044, docs/구조_설계.md): 상태 S, 선택 표, 장면 목록, 복기 카드, 저장, 첫 화면, 개발자 모드
+   날 파일(day1.js …)은 scene(), point(), choice() 로 등록만 해요
+   ===================================================================== */
+const clone=o=>JSON.parse(JSON.stringify(o));
+const HEROINES=['daon','chaerin','jian'];
+const METERS={heart:'설렘',ease:'편안',load:'부담'};
+/* 숨은 플래그. show:true 인 것만 복기 카드에 알약으로 나와요 */
+const FLAGS={hyunClose:{label:'궁현 친밀',show:true},bcClose:{label:'병철 친밀'},chaerinHurt:{label:'채린 상처'},vase:{label:'화병 깨짐'},coffee:{label:'커피 복선'}};
+const NEW_STATE=()=>({v:1,day:1,scene:null,
+ h:{daon:{heart:0,ease:0,load:0},chaerin:{heart:0,ease:0,load:0},jian:{heart:0,ease:0,load:0}},
+ f:{hyunClose:0,bcClose:0,chaerinHurt:0,vase:0,coffee:0},
+ picks:{},seen:{},obs:[],cards:[],dex:[],night:[],route:{},panel:'seira',wear:{},focus:null,base:null,log:{}});
+let S=NEW_STATE();
+const SNAP={};   // 선택 id, 장면 id, 'dayN' → 그때의 S 복사본
+
+/* 화면 색: focus 한 사람의 설렘·부담이 기준(base)보다 늘어난 만큼 */
+function mood(){
+ const a=S.focus&&S.h[S.focus],b=S.base||{heart:0,load:0};
+ const hv=a?a.heart-b.heart:0,lv=a?a.load-b.load:0;
+ $('warm').style.opacity=Math.min(1,Math.max(0,hv/8));$('edge').style.opacity=Math.min(.9,Math.max(0,lv/8));
+}
+function focus(k){S.focus=k||null;S.base=k?clone(S.h[k]):null;mood()}
+/* 둘만의 장면 상대: 부담이 LOAD_LOCK 이상이면 빼고, 설렘+편안이 가장 큰 사람. 없으면 null(동기 장면) */
+const LOAD_LOCK=20;   // 제안 값. 1일차를 플레이해 본 뒤 사용자와 정해요
+function closest(skip=[]){
+ return HEROINES.filter(k=>!skip.includes(k)&&S.h[k].load<LOAD_LOCK)
+  .sort((a,b)=>(S.h[b].heart+S.h[b].ease)-(S.h[a].heart+S.h[a].ease))[0]||null;
+}
+const seen=id=>S.obs.includes(id);
+const seenAny=ids=>ids.some(seen);
+
+/* ---------------- 선택 표 choice() ---------------- */
+const CHOICES={},CHOICE_ORDER=[];
+function choice(id,def){
+ def.id=id;CHOICES[id]=def;CHOICE_ORDER.push(id);
+ for(const k in def.out){def.out[k]._id=id;def.out[k]._who=def.who}
+ if(def.opts)for(const o of def.opts)if(!def.out[o.k])console.warn('선택 표에 결과가 없어요',id,o.k);
+}
+const choiceNo=id=>+id.replace(/^d\d+c/,'');
+const choiceName=id=>CHOICES[id]&&CHOICES[id].label||'선택 '+choiceNo(id);   // 덤 선택은 label 로 이름을 붙여요
+function addMeter(key,m,v){
+ if(!S.h[key])S.h[key]={heart:0,ease:0,load:0};
+ S.h[key][m]+=v;return METERS[m]+' '+(v>0?'+':'')+v;
+}
+/* O.st 를 S.h 에 더하고 글자 목록으로 돌려줘요. 키가 미터면 who 에게, 히로인 이름이면 그 사람에게, all 이면 셋 모두 */
+function applySt(O){
+ const out=[];
+ for(const [k,v] of Object.entries(O.st||{})){
+  if(k in METERS)out.push(addMeter(O._who,k,v));
+  else if(k==='all')for(const [m,x] of Object.entries(v)){for(const h of HEROINES)addMeter(h,m,x);out.push('모두 '+METERS[m]+' '+(x>0?'+':'')+x)}
+  else if(CAST[k])for(const [m,x] of Object.entries(v))out.push((k===O._who?'':CAST[k].nick+' ')+addMeter(k,m,x));
+ }
+ return out;
+}
+function gain(O){const ch=applySt(O);if(ch.length)toast(ch.join(' · '));mood()}
+function dexGet(O){if(!O.dex)return;if(!S.dex.includes(O.dex))S.dex.push(O.dex);sfx('dex_get',.35)}
+/* 밤 인터뷰 줄을 그날 밤 목록에 넣어요 (다온 → 채린 → 지안 순서) */
+function setNight(def,O){
+ if(!O.inter)return;
+ S.night=S.night.filter(n=>n.who!==def.who);S.night.push({who:def.who,q:def.iq,line:O.inter,face:O.face,cardAfter:O.cardAfter});
+ S.night.sort((a,b)=>HEROINES.indexOf(a.who)-HEROINES.indexOf(b.who));
+}
+/* 가지 끝에서 한 번: 고른 답, 그때 본 단서, 플래그, 밤 인터뷰 줄 */
+function record(id,k){
+ const def=CHOICES[id],O=def.out[k];
+ S.picks[id]=k;S.seen[id]=def.clues?S.obs.slice():[];   // 관찰 없는 선택은 앞 관찰을 물려받지 않아요
+ for(const f in O.f||{})S.f[f]=(S.f[f]||0)+O.f[f];
+ setNight(def,O);
+}
+/* 개발자 모드가 건너뛴 앞 선택을 조용히 채울 때: 수치, 플래그, 도감, 카드, 밤 줄을 한꺼번에 */
+function applySilent(id,k){
+ const def=CHOICES[id],O=def.out[k];
+ applySt(O);
+ if(O.dex&&!S.dex.includes(O.dex))S.dex.push(O.dex);
+ if(O.card&&!S.cards.includes(O.card))S.cards.push(O.card);
+ const keep=S.obs;S.obs=[];record(id,k);S.obs=keep;
+}
+const bestKey=id=>{const d=CHOICES[id];return Object.keys(d.out).find(k=>d.out[k].best)||d.opts[0].k};
+/* 선택 직전 스냅숏 + 자동 저장 → 선택지 → 고른 답 */
+async function ask(id){
+ const def=CHOICES[id];
+ SNAP[id]=clone(S);saveGame('choice',id);
+ return choose(def.q,def.opts.filter(o=>!o.if||o.if()),0,def.clues);
+}
+
+/* ---------------- 장면 목록 scene(), point(), play() ---------------- */
+const SCENES={},SCENE_ORDER=[],POINTS=[],DAYS={};
+function dayInfo(n,info){DAYS[n]=info}
+function scene(id,def){def.id=id;SCENES[id]=def;SCENE_ORDER.push(id)}
+/* point: 개발자 모드 바로 가기. before: 이 선택 직전 지점이면 그 선택 id */
+function point(sid,id,label,fn,opts={}){POINTS.push({scene:sid,id,label,fn,before:opts.before||null})}
+const logNow=()=>({h:clone(S.h),cards:S.cards.slice(),dex:S.dex.slice()});
+function markSeen(id){try{const a=JSON.parse(localStorage.getItem('mosol_seen')||'[]');if(!a.includes(id)){a.push(id);localStorage.setItem('mosol_seen',JSON.stringify(a))}}catch(e){}}
+const seenScenes=()=>{try{return JSON.parse(localStorage.getItem('mosol_seen')||'[]')}catch(e){return[]}};
+async function play(id,entry){
+ const def=SCENES[id],info=DAYS[def.day]||{};
+ S.scene=id;S.day=def.day;
+ if(info.panel)S.panel=info.panel;
+ if(info.outfits)for(const w in info.outfits)await wear(w,info.outfits[w]);
+ if(!entry){
+  if(def.no===1){SNAP['day'+def.day]=clone(S);S.log['day'+def.day]=logNow()}
+  S.log[id]=logNow();SNAP[id]=clone(S);saveGame('scene',id);
+ }
+ markSeen(id);
+ await (entry||def.run)();
+ const nx=def.next?def.next():null;
+ if(def.review){
+  const r=await reviewScene(id,nx);
+  if(r.act==='retry')return toChoice(r.id,{retry:true});
+  if(r.act==='home')return location.reload();
+ }
+ if(nx)return play(nx);
+ if(info.wip)return;   // 아직 뒤 장면이 없는 날: 복기 카드에서 멈춰요
+ const r=await reviewDay(def.day);
+ if(r.act==='home')return location.reload();
+ if(r.act==='again'){S=clone(SNAP['day'+def.day]);await restoreWear();return play(SCENE_ORDER.find(s=>SCENES[s].day===def.day&&SCENES[s].no===1))}
+ const first=SCENE_ORDER.find(s=>SCENES[s].day===def.day+1&&SCENES[s].no===1);
+ if(first){await dayTitle(def.day+1);return play(first)}
+}
+async function dayTitle(n){
+ const info=DAYS[n]||{};
+ $('cardIn').innerHTML='<h2>'+n+'일차</h2><h1>「'+(info.title||'')+'」</h1>';$('card').classList.add('on');
+ await sleep(2200);$('card').classList.remove('on');
+}
+
+/* ---------------- 선택 직전으로 가기: 복기 카드의 "다시", 이어하기, 개발자 모드가 같이 써요 ---------------- */
+function stage(def){
+ setBg(def.bg||'living');bg.classList.remove('night','panL','dim');still(null);letter(false);showStudio(false);stopLoop();
+ for(const x of SPRITES)show(x,x===def.spr?'on':null);
+ if(def.spr){face(def.spr,...(def.face||[0,0]));if(def.fid!==undefined)def.spr.st.fid=def.fid}
+ if(def.music)bgm(def.music);
+ if(def.loop)loop(...def.loop);
+ const f=HEROINES.includes(def.who)?def.who:null;
+ if(S.focus!==f)focus(f);else mood();
+}
+async function toChoice(id,o={}){
+ const def=CHOICES[id];
+ if(o.retry&&SNAP[id])S=clone(SNAP[id]);
+ stage(def);
+ await play(def.scene,async()=>{
+  if(o.retry)await narr('(복기실) 선택 직전으로 돌아왔어요.');
+  await def.after(o.opt||await ask(id));
+ });
+}
+
+/* ---------------- 밤 인터뷰 (ADR 0028, 0039): 작가가 먼저 묻고 출연자가 대답해요. 다온 → 채린 → 지안 ---------------- */
+async function interview(s,who,f,q,a){face(s,...f);show(s,'on');await sleep(500);await say('작가',q,'night');await say(who+' · 밤 인터뷰',a,'night')}
+async function nightInterviews(){
+ for(const n of S.night){
+  const s=SPR[n.who];
+  await interview(s,CAST[n.who].name,n.face,n.q,n.line);
+  if(n.cardAfter)card(n.cardAfter);
+  show(s,'leave');await sleep(500);show(s,null);
+ }
+ S.night=[];
+}
+
+/* ---------------- 복기 카드 ---------------- */
+function pills(items){
+ const p=items.map(([cls,t,neg])=>'<span class="pill '+cls+(neg?' neg':'')+'">'+t+'</span>');
+ return p.join('')||'<span class="pill none">변화 없음</span>';
+}
+function pillsFor(def,O){
+ const it=[];
+ for(const m of Object.keys(METERS)){const v=(O.st||{})[m];if(v)it.push([m,METERS[m]+' '+(v>0?'+':'')+v,v<0])}
+ for(const [k,v] of Object.entries(O.st||{})){
+  if(k in METERS)continue;
+  const who=k==='all'?'모두 ':CAST[k]?CAST[k].nick+' ':'';
+  for(const [m,x] of Object.entries(v))if(x)it.push([m,who+METERS[m]+' '+(x>0?'+':'')+x,x<0]);
+ }
+ for(const f in O.f||{})if(FLAGS[f]&&FLAGS[f].show&&O.f[f])it.push(['ease',FLAGS[f].label+' '+(O.f[f]>0?'+':'')+O.f[f],O.f[f]<0]);
+ return pills(it);
+}
+function avatar(el){const f=FACES[el.dataset.who],w=el.clientWidth||44,k=w/f[3];el.style.backgroundImage='url('+f[0]+')';el.style.backgroundSize=(IW*k)+'px auto';el.style.backgroundPosition=(w/2-f[1]*k)+'px '+(w/2-f[2]*k)+'px'}
+/* 공통 그리기: kicker 제목, 본문 html, 아래 칸 html, 버튼 [{label, alt, val}] → 누른 버튼의 val */
+function reviewCard(kicker,title,body,got,buttons){
+ showBox(false);bgm('review');
+ $('cardIn').innerHTML='<h2>'+kicker+'</h2><h1>'+title+'</h1>'+body+(got?'<div class="got">'+got+'</div>':'')+
+  buttons.map((b,i)=>'<button type="button"'+(b.alt?' class="alt"':'')+' data-i="'+i+'">'+b.label+'</button>').join('');
+ $('card').classList.add('on');
+ $('cardIn').querySelectorAll('.av').forEach(avatar);
+ return new Promise(res=>$('cardIn').querySelectorAll('button[data-i]').forEach(el=>el.onclick=()=>{$('card').classList.remove('on');res(buttons[+el.dataset.i].val)}));
+}
+function gotHtml(cards,dex){
+ let got='';
+ if(cards.length)got+='<h3>기억 카드</h3><div class="chips">'+cards.map(c=>'<span class="chip">'+c+'</span>').join('')+'</div>';
+ if(dex.length)got+='<h3>신호 도감</h3><ul>'+dex.map(d=>'<li>'+d+'</li>').join('')+'</ul>';
+ return got;
+}
+/* 장면 복기: 그 장면의 선택마다 한 줄 + 새로 얻은 기억 카드·도감 */
+function reviewScene(id,nx){
+ const def=SCENES[id],base=S.log[id]||{cards:[],dex:[]};
+ const list=CHOICE_ORDER.map(c=>CHOICES[c]).filter(c=>c.scene===id);
+ const row=c=>{
+  const cc=CAST[c.who],av='<span class="av" data-who="'+cc.name+'"></span>',nm='<b class="nm">'+cc.nick+'</b>',k=S.picks[c.id];
+  if(!k)return '<div class="hc">'+av+'<div class="top">'+nm+'</div><p class="tip">건너뜀</p></div>';
+  const O=c.out[k],lab=(c.opts.find(x=>x.k===k)||{}).t||'';
+  const seenTxt=def.review.showSeen?'<p class="tip">본 단서: '+((S.seen[c.id]||[]).map(i=>c.clues.find(x=>x.id===i).label).join(', ')||'없음')+'</p>':'';
+  return '<div class="hc">'+av+'<div class="top">'+nm+(O.badge?'<span class="badge">'+O.badge+'</span>':'')+'<span class="pills">'+pillsFor(c,O)+'</span></div>'+
+   '<div class="pick">'+lab+'</div>'+seenTxt+'<p class="tip">'+(O.tip||'')+'</p></div>';
+ };
+ const got=gotHtml(S.cards.filter(c=>!base.cards.includes(c)),S.dex.filter(d=>!base.dex.includes(d)));
+ const btns=[];
+ if(nx)btns.push({label:SCENES[nx].day!==def.day?'다음 날로':'장면 '+SCENES[nx].no+'로',val:{act:'next'}});
+ for(const c of list)if(SNAP[c.id]||DEV)btns.push({label:choiceName(c.id)+'부터 다시',alt:btns.length>0,val:{act:'retry',id:c.id}});
+ btns.push({label:'처음 화면',alt:btns.length>0,val:{act:'home'}});
+ return reviewCard('장면 '+def.no+' 끝',def.review.title,'<div class="who3">'+list.map(row).join('')+'</div>',got,btns).then(v=>{
+  if(v.act==='retry'&&!SNAP[v.id]&&DEV){jump('c:'+v.id);return new Promise(()=>{})}
+  return v;
+ });
+}
+/* 하루 복기: 세 히로인 한 칸씩(그날 바뀐 값 + 지금 값), 내일 둘만의 장면 상대, 그날 얻은 것 */
+function reviewDay(n){
+ const base=S.log['day'+n]||{h:NEW_STATE().h,cards:[],dex:[]};
+ const hc=k=>{
+  const c=CAST[k],cur=S.h[k],d=Object.keys(METERS).filter(m=>cur[m]!==base.h[k][m]).map(m=>{const v=cur[m]-base.h[k][m];return [m,METERS[m]+' '+(v>0?'+':'')+v,v<0]});
+  return '<div class="hc"><span class="av" data-who="'+c.name+'"></span><div class="top"><b class="nm">'+c.nick+'</b><span class="pills">'+pills(d)+'</span></div>'+
+   '<div class="pick">설렘 '+cur.heart+' · 편안 '+cur.ease+' · 부담 '+cur.load+'</div></div>';
+ };
+ const hasNext=SCENE_ORDER.some(s=>SCENES[s].day===n+1);
+ const cl=closest();
+ const tom=hasNext&&n<4?'<p class="tip">내일 둘만의 장면, 지금이라면: '+(cl?CAST[cl].name:'동기')+'</p>':'';
+ const btns=[];
+ if(hasNext)btns.push({label:'다음 날로',val:{act:'next'}});
+ btns.push({label:'이 날 처음부터',alt:btns.length>0,val:{act:'again'}},{label:'처음 화면',alt:true,val:{act:'home'}});
+ return reviewCard(n+'일차 끝',(DAYS[n]&&DAYS[n].title?'「'+DAYS[n].title+'」 ':'')+'하루 복기','<div class="who3">'+HEROINES.map(hc).join('')+'</div>'+tom,
+  gotHtml(S.cards.filter(c=>!base.cards.includes(c)),S.dex.filter(d=>!base.dex.includes(d))),btns);
+}
+
+/* ---------------- 저장, 이어하기 (ADR 0044): 장면 시작과 선택 직전에 자동 저장 ---------------- */
+function saveGame(kind,id){try{localStorage.setItem('mosol_save',JSON.stringify({v:S.v,kind,id,S}))}catch(e){}}
+function loadSave(){
+ try{const d=JSON.parse(localStorage.getItem('mosol_save'));
+  if(d&&d.S&&d.v===NEW_STATE().v&&(d.kind==='scene'?SCENES[d.id]:CHOICES[d.id]))return d}catch(e){}
+ return null;
+}
+async function resume(d){
+ S=d.S;await restoreWear();
+ if(d.kind==='scene')return play(d.id);
+ SNAP[d.id]=clone(S);return toChoice(d.id);
+}
+async function startFresh(id){S=NEW_STATE();return play(id)}
+
+/* ---------------- 첫 화면: 이어하기 / 처음부터 / 장면 고르기 ---------------- */
+async function menu(){
+ hideAll();setBg('bus');bgm('title');$('fade').classList.add('off');
+ const sv=loadSave(),head='<h2>모쏠 훈련소 · 챕터 1 「입소 첫날」</h2><h1>플레이 테스트</h1>';
+ let pick;
+ for(;;){
+  $('cardIn').innerHTML=head+'<p>대사창을 누르거나 스페이스 키로 넘겨요.</p><div class="scenes">'+
+   (sv?'<button type="button" id="mResume">이어하기<small>'+(sv.kind==='scene'?'장면 '+SCENES[sv.id].no+' · '+SCENES[sv.id].title+' 처음':choiceName(sv.id)+' 직전')+'</small></button>':'')+
+   '<button type="button" id="mNew">처음부터<small>장면 1 · 버스부터. 시간 제한 없음</small></button>'+
+   '<button type="button" id="mPick">장면 고르기<small>본 장면만 열려요</small></button></div>'+
+   '<p class="small">장면 1에서 궁현과 친해지면 장면 2에 이어져요.</p>';
+  $('card').classList.add('on');
+  const a=await new Promise(r=>{if($('mResume'))$('mResume').onclick=()=>r('resume');$('mNew').onclick=()=>r('new');$('mPick').onclick=()=>r('pick')});
+  if(a==='resume'){pick={kind:'resume'};break}
+  if(a==='new'){pick={kind:'scene',id:SCENE_ORDER[0]};break}
+  const open=seenScenes();let h=head+'<div class="scenes">';
+  for(const id of SCENE_ORDER){const d=SCENES[id],ok=DEV||open.includes(id)||id===SCENE_ORDER[0];
+   h+='<button type="button" data-s="'+id+'"'+(ok?'':' disabled')+'>'+d.day+'일차 · 장면 '+d.no+' · '+d.title+'<small>'+(d.desc||'')+'</small></button>'}
+  h+='<button type="button" class="alt" id="mBack">돌아가기</button></div>';
+  $('cardIn').innerHTML=h;
+  const b=await new Promise(r=>{$('mBack').onclick=()=>r(null);$('cardIn').querySelectorAll('[data-s]').forEach(el=>el.onclick=()=>r(el.dataset.s))});
+  if(b){pick={kind:'scene',id:b};break}
+ }
+ $('card').classList.remove('on');$('menu').classList.add('on');
+ if(pick.kind==='resume')return resume(sv);
+ return startFresh(pick.id);
+}
+
+/* =====================================================================
+   개발자 모드 (?dev, ADR 0038): DEV 버튼 → 등록한 장면·지점·선택으로 바로 가기, 배경음악 자리 바꾸기
+   고른 지점을 sessionStorage 에 적고 새로고침해서 그 지점부터 시작해요. 건너뛴 앞 선택은 best 답으로 채워요
+   ===================================================================== */
+const DEV=false;
+function jump(to,opt){sessionStorage.setItem('mosol_jump',JSON.stringify({to,opt:opt||null}));location.reload()}
+const sceneChoices=sid=>CHOICE_ORDER.filter(c=>CHOICES[c].scene===sid);
+/* 대상보다 앞에 등록된 선택의 수: 장면 시작은 앞 장면의 선택까지, 지점은 before 선택 직전까지(없으면 그 장면 끝까지) */
+const sceneIdx=sid=>SCENE_ORDER.indexOf(sid);
+const countBefore=sid=>CHOICE_ORDER.filter(c=>sceneIdx(CHOICES[c].scene)<sceneIdx(sid)).length;
+const countThrough=sid=>CHOICE_ORDER.filter(c=>sceneIdx(CHOICES[c].scene)<=sceneIdx(sid)).length;
+function fillTo(n){CHOICE_ORDER.slice(0,n).forEach(id=>{if(!S.picks[id])applySilent(id,bestKey(id))})}
+const devFlags=()=>{try{return JSON.parse(localStorage.getItem('mosol_dev_flags')||'{}')}catch(e){return{}}};
+async function devJump(j){
+ hideAll();$('card').classList.remove('on');$('fade').classList.add('off');$('menu').classList.add('on');
+ S=NEW_STATE();
+ const [kind,a,b]=j.to.split(':');
+ let sid,run,nBefore,nUpTo;
+ if(kind==='c'){const def=CHOICES[a];sid=def.scene;nBefore=countBefore(sid);nUpTo=CHOICE_ORDER.indexOf(a)}
+ else if(kind==='s'){sid=a;nBefore=nUpTo=countBefore(sid)}
+ else if(kind==='r'){sid=a;nBefore=countBefore(sid);nUpTo=countThrough(sid)}
+ else if(kind==='p'){const p=POINTS.find(x=>x.scene===a&&x.id===b);sid=a;run=p.fn;nBefore=countBefore(sid);nUpTo=p.before?CHOICE_ORDER.indexOf(p.before):countThrough(sid)}
+ else return menu();
+ fillTo(nBefore);S.log[sid]=logNow();fillTo(nUpTo);
+ const fl=devFlags();for(const f in fl)S.f[f]=fl[f];
+ S.scene=sid;S.day=SCENES[sid].day;
+ const info=DAYS[S.day]||{};if(info.panel)S.panel=info.panel;
+ const firstBg=(sceneChoices(sid).map(c=>CHOICES[c]).find(c=>c.bg)||{}).bg||'living';
+ if(kind==='c')return toChoice(a,{opt:j.opt});
+ if(kind==='s')return play(sid);
+ if(kind==='r'){setBg(firstBg);return play(sid,async()=>{})}
+ setBg(firstBg);return play(sid,run);
+}
+function devNow(){
+ const el=DEV&&$('devNow');if(!el)return;const n=SND.musicWant&&SND.musicWant.n;
+ el.textContent='지금 곡: '+(n?n+(SND.slot&&BGM_SLOT[SND.slot]===n?' ('+BGM_NAME[SND.slot]+')':' (미리 듣기)'):'없음')+(SND.ctx?'':' · 화면을 한 번 누르면 소리가 켜져요');
+}
+function devBuild(){
+ const btn=(to,label,opt,cls)=>'<button type="button"'+(cls?' class="'+cls+'"':'')+' data-to="'+to+'"'+(opt?' data-opt="'+opt+'"':'')+'>'+label+'</button>';
+ let h='<div class="head"><b>개발자 모드</b><button type="button" id="devX">닫기</button></div>'+
+  '<p class="note">누르면 그 지점부터 다시 시작해요. 건너뛴 앞 선택은 정답(best)으로 채워요.</p>';
+ /* 숨은 플래그: 자동 = 앞 선택을 채운 값. 바꾸면 그 값으로 덮어써요 */
+ const fl=devFlags();
+ h+='<h3>플래그 덮어쓰기</h3>';
+ for(const f in FLAGS)h+='<div class="row"><span>'+FLAGS[f].label+'</span><select data-flag="'+f+'"><option value="">자동</option><option value="0"'+(fl[f]===0?' selected':'')+'>없음</option><option value="1"'+(fl[f]===1?' selected':'')+'>있음</option></select></div>';
+ h+='<h3>지금 수치</h3>';
+ for(const k of HEROINES)h+='<div class="row"><span>'+CAST[k].nick+'</span>'+Object.keys(METERS).map(m=>'<label>'+METERS[m]+' <input type="number" style="width:3.4em" data-h="'+k+'.'+m+'" value="'+S.h[k][m]+'"></label>').join(' ')+'</div>';
+ let lastDay=0;
+ for(const sid of SCENE_ORDER){
+  const d=SCENES[sid];
+  if(d.day!==lastDay){lastDay=d.day;h+='<h3 style="margin-top:14px">'+d.day+'일차'+(DAYS[d.day]&&DAYS[d.day].title?' 「'+DAYS[d.day].title+'」':'')+'</h3>'}
+  h+='<h3>장면 '+d.no+' · '+d.title+'</h3>'+'<div class="row">'+btn('s:'+sid,'처음')+'</div>';
+  const cs=sceneChoices(sid),items=[];
+  for(const p of POINTS.filter(x=>x.scene===sid))items.push([p.before?2*cs.indexOf(p.before):2*cs.length,'<div class="row">'+btn('p:'+sid+':'+p.id,p.label)+'</div>']);
+  cs.forEach((c,i)=>items.push([2*i+1,'<div class="row">'+btn('c:'+c,choiceName(c))+CHOICES[c].opts.map(o=>btn('c:'+c,o.t,o.k,'sub')).join('')+'</div>']));
+  items.sort((x,y)=>x[0]-y[0]);h+=items.map(x=>x[1]).join('');
+  if(d.review)h+='<div class="row">'+btn('r:'+sid,d.review.title+' 카드')+'</div>';
+ }
+ h+='<h3>저장</h3><div class="row"><button type="button" id="devClear">저장 지우기 (이어하기, 본 장면 목록)</button></div>';
+ h+='<h3>배경음악</h3><div class="now" id="devNow"></div>';
+ for(const s in BGM_DEFAULT)h+='<div class="row"><span>'+BGM_NAME[s]+'</span><select data-slot="'+s+'">'+TRACKS.map(t=>'<option'+(BGM_SLOT[s]===t?' selected':'')+'>'+t+'</option>').join('')+'</select><button type="button" data-play="'+s+'">▶ 듣기</button></div>';
+ h+='<div class="row"><button type="button" id="devStop">■ 멈춤</button><button type="button" id="devReset">기본값으로</button></div>'+
+  '<p class="note">track1·2·3·5·7 = 다운로드 폴더의 1·2·3·5·7.mp3 (Gemini 음악). 밤 인터뷰에는 풀벌레 소리(amb_night)가 같이 나와요. 바꾼 곡은 이 브라우저에 저장돼요.</p>';
+ const dv=$('dev');dv.innerHTML=h;
+ $('devX').onclick=()=>dv.classList.remove('on');
+ dv.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>jump(b.dataset.to,b.dataset.opt));
+ dv.querySelectorAll('select[data-flag]').forEach(sel=>sel.onchange=()=>{const f=devFlags();if(sel.value==='')delete f[sel.dataset.flag];else f[sel.dataset.flag]=+sel.value;localStorage.setItem('mosol_dev_flags',JSON.stringify(f))});
+ dv.querySelectorAll('input[data-h]').forEach(inp=>inp.onchange=()=>{const [k,m]=inp.dataset.h.split('.');S.h[k][m]=+inp.value||0;mood()});
+ $('devClear').onclick=()=>{localStorage.removeItem('mosol_save');localStorage.removeItem('mosol_seen');localStorage.removeItem('mosol_dev_flags');devBuild()};
+ const save=()=>{const m={};for(const s in BGM_SLOT)if(BGM_SLOT[s]!==BGM_DEFAULT[s])m[s]=BGM_SLOT[s];localStorage.setItem('mosol_bgm_map',JSON.stringify(m))};
+ dv.querySelectorAll('select[data-slot]').forEach(sel=>sel.onchange=()=>{const s=sel.dataset.slot;BGM_SLOT[s]=sel.value;save();if(SND.slot===s)bgm(s);else bgmTrack(sel.value)});
+ dv.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{sndInit();bgmTrack(BGM_SLOT[b.dataset.play])});
+ $('devStop').onclick=()=>bgmTrack(null);
+ $('devReset').onclick=()=>{Object.assign(BGM_SLOT,BGM_DEFAULT);localStorage.removeItem('mosol_bgm_map');devBuild();if(SND.slot)bgm(SND.slot)};
+ devNow();
+}
+if(DEV){const b=$('devb');b.hidden=false;b.onclick=e=>{e.stopPropagation();devBuild();$('dev').classList.add('on')};$('dev').addEventListener('click',e=>e.stopPropagation())}
+const JUMP=DEV?JSON.parse(sessionStorage.getItem('mosol_jump')||'null'):null;sessionStorage.removeItem('mosol_jump');
+
+/* day*.js 를 다 읽은 뒤 index.html 맨 끝에서 불러요 */
+function boot(){Promise.all(SPRITES.map(s=>s.load)).catch(e=>console.error(e)).then(()=>JUMP?devJump(JUMP):menu())}
+</script>
+<script src="day1.js"></script>
+<script>boot()</script>
+</body>
+</html>
